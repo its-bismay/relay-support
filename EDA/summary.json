@@ -1,0 +1,145 @@
+{
+  "source": "https://www.kaggle.com/datasets/thoughtvector/customer-support-on-twitter",
+  "seed": 42,
+  "brand": "AmazonHelp",
+  "raw_counts": {
+    "raw_rows": 2811774,
+    "inbound_rows": 1537843,
+    "brand_support_rows": 169840,
+    "linked_customer_rows": 189132,
+    "customer_rows_with_brand_reply": 154976
+  },
+  "raw_empty_fields": {
+    "response_tweet_id": 1040629,
+    "in_response_to_tweet_id": 794335
+  },
+  "top_brands": {
+    "AmazonHelp": 169840,
+    "AppleSupport": 106860,
+    "Uber_Support": 56270,
+    "SpotifyCares": 43265,
+    "Delta": 42253,
+    "Tesco": 38573,
+    "AmericanAir": 36764,
+    "TMobileHelp": 34317,
+    "comcastcares": 33031,
+    "British_Airways": 29361
+  },
+  "excluded": {
+    "empty_or_fewer_than_three_words": 10513,
+    "incomplete_or_inconsistent_thread": 13321,
+    "no_nonempty_chronological_reply": 66,
+    "extra_examples_from_same_thread": 56998,
+    "duplicate_normalized_customer_message": 352
+  },
+  "eligible_unique_threads": 73726,
+  "temporal_split": "2017-11-25T01:30:06+00:00",
+  "history": {
+    "rows": 1000,
+    "first_message_at": "2017-09-26T05:28:46+00:00",
+    "last_message_at": "2017-11-24T23:55:29+00:00",
+    "median_customer_words": 20.0,
+    "multi_turn_with_prior_context": 259,
+    "attachment_or_link": 225,
+    "context_truncated": 12
+  },
+  "evaluation": {
+    "rows": 50,
+    "first_message_at": "2017-11-25T09:55:08+00:00",
+    "last_message_at": "2017-12-03T21:04:14+00:00",
+    "median_customer_words": 24.0,
+    "multi_turn_with_prior_context": 15,
+    "attachment_or_link": 13,
+    "context_truncated": 1
+  },
+  "keyword_signals_nonexclusive": {
+    "delivery": 263,
+    "refund_return": 64,
+    "order": 193,
+    "payment": 33,
+    "account": 31,
+    "prime_digital": 130,
+    "product_issue": 14,
+    "no_keyword_match": 489
+  },
+  "expanded_history": {
+    "threads": 1000,
+    "messages": 4281,
+    "pairs": 1753,
+    "threads_with_more_than_two_messages": 600,
+    "longest_thread": 58,
+    "customer_languages": {
+      "en": 1663,
+      "ja": 92,
+      "und": 151,
+      "fr": 102,
+      "pt": 31,
+      "de": 55,
+      "it": 18,
+      "sw": 1,
+      "es": 95,
+      "el": 4,
+      "ta": 1,
+      "tn": 1,
+      "tl": 2,
+      "ro": 5,
+      "cy": 1,
+      "lv": 1,
+      "mi": 5,
+      "lg": 2,
+      "sv": 4,
+      "nb": 1,
+      "nl": 3,
+      "tr": 3,
+      "cs": 3,
+      "da": 1,
+      "fi": 1,
+      "zu": 3,
+      "nn": 2,
+      "hu": 1,
+      "et": 2,
+      "sq": 1,
+      "af": 3,
+      "eo": 2,
+      "eu": 1,
+      "xh": 1,
+      "sk": 1,
+      "pl": 1,
+      "ts": 1
+    },
+    "messages_with_unavailable_reply_refs": 29
+  },
+  "expanded_evaluation": {
+    "threads": 50,
+    "messages": 203,
+    "pairs": 50,
+    "threads_with_more_than_two_messages": 32,
+    "longest_thread": 22,
+    "customer_languages": {
+      "en": 84,
+      "nl": 1,
+      "pt": 5,
+      "und": 11,
+      "de": 4,
+      "fr": 3,
+      "es": 2,
+      "ja": 2,
+      "ms": 1
+    },
+    "messages_with_unavailable_reply_refs": 1
+  },
+  "expansion_rejected": {
+    "overlaps_evaluation": 4,
+    "thread_crosses_temporal_split": 2
+  },
+  "expanded_keyword_signals_nonexclusive": {
+    "delivery": 441,
+    "refund_return": 111,
+    "order": 311,
+    "payment": 53,
+    "account": 64,
+    "prime_digital": 210,
+    "product_issue": 27,
+    "no_keyword_match": 877
+  }
+}
