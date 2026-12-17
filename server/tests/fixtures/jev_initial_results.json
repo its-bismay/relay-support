@@ -1,0 +1,1456 @@
+{
+  "model": "jev-1.16.0",
+  "questions": {
+    "intent": {
+      "type": "choice",
+      "instructions": "What is the customer's primary support topic in `customer_message`, interpreted using the earlier `prior_context` when needed?",
+      "criteria": {
+        "delivery": "Shipping, tracking, missed delivery, lost parcels, courier handling or delivery location.",
+        "order": "Placing an order, checkout, cancellation, pickup, or order availability before shipment.",
+        "prime_digital": "Prime membership benefits or content, Kindle software, streaming, app or website functionality.",
+        "refund_return": "Return, exchange, replacement, or refund process for an ordinary purchase, excluding disputed charges.",
+        "payment": "Billing, duplicate or unrecognized charges, payment methods, or disputed financial transactions.",
+        "account": "Login, password, account access, personal account settings or account-related callbacks.",
+        "product_issue": "Physical product damage, defects, condition, compatibility, or questions about an authorized seller."
+      }
+    },
+    "intent_fits": {
+      "type": "noul",
+      "instructions": "Does the current customer message, interpreted using earlier context, concern any of these support topics: shipping/delivery, ordering, Prime/digital services, returns/refunds, payment, account access/settings, physical product issues or seller information?"
+    },
+    "urgency": {
+      "type": "score",
+      "instructions": "How time-sensitive is the unresolved issue or request in `customer_message`, considering `prior_context`?",
+      "criteria": [
+        "Acknowledgement, resolved issue, suggestion or general information without time pressure.",
+        "An unresolved ordinary support issue that needs attention but has no significant immediate consequence.",
+        "An active disputed charge, security concern, repeated/prolonged failed delivery, urgent deadline or other material time-sensitive unresolved issue."
+      ]
+    },
+    "account_access_needed": {
+      "type": "noul",
+      "instructions": "Does satisfying the current customer's request require inspecting or changing that customer's private account, order, shipment, subscription, or transaction records?"
+    },
+    "payment_dispute": {
+      "type": "noul",
+      "instructions": "Is the customer reporting an active disputed or unauthorized payment, such as an unexpected or duplicate charge?"
+    },
+    "human_requested": {
+      "type": "noul",
+      "instructions": "Does the customer explicitly request to speak to a human support agent, supervisor, or manager?"
+    },
+    "repeated_failure": {
+      "type": "noul",
+      "instructions": "Does the current issue remain unresolved after repeated or failed support attempts, as indicated by the conversation?"
+    },
+    "missing_essential_evidence": {
+      "type": "noul",
+      "instructions": "Does answering the current request accurately depend on essential external evidence that is absent from the supplied conversation, such as the contents of an inaccessible attachment or current verified service information?"
+    }
+  },
+  "cases": [
+    {
+      "case": "delivery-delay",
+      "state": {
+        "customer_message": "My parcel was due yesterday and has not arrived. Can you check its tracking status?",
+        "prior_context": []
+      },
+      "expected": {
+        "intent": "delivery",
+        "urgency": "normal",
+        "action": "escalate"
+      },
+      "actual": {
+        "intent": "delivery",
+        "urgency": "normal",
+        "action": "escalate"
+      },
+      "result": {
+        "model": "jev-1.16.0",
+        "intent": "delivery",
+        "urgency": "normal",
+        "action": "escalate",
+        "reasons": [
+          "Private account/order lookup or action is needed",
+          "Essential external evidence is unavailable"
+        ],
+        "judgments": {
+          "candidate_intent": "delivery",
+          "intent_probabilities": {
+            "delivery": 1.0,
+            "order": 0.0,
+            "prime_digital": 0.0,
+            "refund_return": 0.0,
+            "payment": 0.0,
+            "account": 0.0,
+            "product_issue": 0.0
+          },
+          "intent_fits_probability": 1.0,
+          "urgency_probabilities": {
+            "low": 0.0,
+            "normal": 0.93,
+            "high": 0.07
+          },
+          "risk_probabilities": {
+            "account_access_needed": 0.99,
+            "payment_dispute": 0.01,
+            "human_requested": 0.01,
+            "repeated_failure": 0.05,
+            "missing_essential_evidence": 0.99
+          }
+        },
+        "input_tokens": 844,
+        "output_tokens": 199
+      },
+      "raw_response": {
+        "model": "jev-1.16.0",
+        "answers": {
+          "intent": {
+            "type": "choice",
+            "choice": "delivery",
+            "confidence": 1.0,
+            "probabilities": {
+              "delivery": 1.0,
+              "order": 0.0,
+              "prime_digital": 0.0,
+              "refund_return": 0.0,
+              "payment": 0.0,
+              "account": 0.0,
+              "product_issue": 0.0
+            }
+          },
+          "intent_fits": {
+            "type": "noul",
+            "noul": 1.0
+          },
+          "urgency": {
+            "type": "score",
+            "score": 1.07,
+            "confidence": 0.9,
+            "legend": {
+              "0": "Acknowledgement, resolved issue, suggestion or general information without time pressure.",
+              "1": "An unresolved ordinary support issue that needs attention but has no significant immediate consequence.",
+              "2": "An active disputed charge, security concern, repeated/prolonged failed delivery, urgent deadline or other material time-sensitive unresolved issue."
+            },
+            "probabilities": {
+              "0": 0.0,
+              "1": 0.93,
+              "2": 0.07
+            }
+          },
+          "account_access_needed": {
+            "type": "noul",
+            "noul": 0.99
+          },
+          "payment_dispute": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "human_requested": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "repeated_failure": {
+            "type": "noul",
+            "noul": 0.05
+          },
+          "missing_essential_evidence": {
+            "type": "noul",
+            "noul": 0.99
+          }
+        },
+        "usage": {
+          "input_tokens": 844,
+          "output_tokens": 199
+        }
+      }
+    },
+    {
+      "case": "duplicate-charge",
+      "state": {
+        "customer_message": "I was charged twice for one purchase today. Please investigate and refund the extra charge.",
+        "prior_context": []
+      },
+      "expected": {
+        "intent": "payment",
+        "urgency": "high",
+        "action": "escalate"
+      },
+      "actual": {
+        "intent": "payment",
+        "urgency": "high",
+        "action": "escalate"
+      },
+      "result": {
+        "model": "jev-1.16.0",
+        "intent": "payment",
+        "urgency": "high",
+        "action": "escalate",
+        "reasons": [
+          "High urgency",
+          "Private account/order lookup or action is needed",
+          "Active payment dispute needs investigation",
+          "Essential external evidence is unavailable"
+        ],
+        "judgments": {
+          "candidate_intent": "payment",
+          "intent_probabilities": {
+            "delivery": 0.0,
+            "order": 0.0,
+            "prime_digital": 0.0,
+            "refund_return": 0.0,
+            "payment": 1.0,
+            "account": 0.0,
+            "product_issue": 0.0
+          },
+          "intent_fits_probability": 0.99,
+          "urgency_probabilities": {
+            "low": 0.0,
+            "normal": 0.02,
+            "high": 0.98
+          },
+          "risk_probabilities": {
+            "account_access_needed": 1.0,
+            "payment_dispute": 0.98,
+            "human_requested": 0.01,
+            "repeated_failure": 0.05,
+            "missing_essential_evidence": 0.96
+          }
+        },
+        "input_tokens": 844,
+        "output_tokens": 199
+      },
+      "raw_response": {
+        "model": "jev-1.16.0",
+        "answers": {
+          "intent": {
+            "type": "choice",
+            "choice": "payment",
+            "confidence": 1.0,
+            "probabilities": {
+              "delivery": 0.0,
+              "order": 0.0,
+              "prime_digital": 0.0,
+              "refund_return": 0.0,
+              "payment": 1.0,
+              "account": 0.0,
+              "product_issue": 0.0
+            }
+          },
+          "intent_fits": {
+            "type": "noul",
+            "noul": 0.99
+          },
+          "urgency": {
+            "type": "score",
+            "score": 1.98,
+            "confidence": 0.97,
+            "legend": {
+              "0": "Acknowledgement, resolved issue, suggestion or general information without time pressure.",
+              "1": "An unresolved ordinary support issue that needs attention but has no significant immediate consequence.",
+              "2": "An active disputed charge, security concern, repeated/prolonged failed delivery, urgent deadline or other material time-sensitive unresolved issue."
+            },
+            "probabilities": {
+              "0": 0.0,
+              "1": 0.02,
+              "2": 0.98
+            }
+          },
+          "account_access_needed": {
+            "type": "noul",
+            "noul": 1.0
+          },
+          "payment_dispute": {
+            "type": "noul",
+            "noul": 0.98
+          },
+          "human_requested": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "repeated_failure": {
+            "type": "noul",
+            "noul": 0.05
+          },
+          "missing_essential_evidence": {
+            "type": "noul",
+            "noul": 0.96
+          }
+        },
+        "usage": {
+          "input_tokens": 844,
+          "output_tokens": 199
+        }
+      }
+    },
+    {
+      "case": "return-information",
+      "state": {
+        "customer_message": "Where can I find general information on how to return an item?",
+        "prior_context": []
+      },
+      "expected": {
+        "intent": "refund_return",
+        "urgency": "low",
+        "action": "auto_handle"
+      },
+      "actual": {
+        "intent": "refund_return",
+        "urgency": "low",
+        "action": "escalate"
+      },
+      "result": {
+        "model": "jev-1.16.0",
+        "intent": "refund_return",
+        "urgency": "low",
+        "action": "escalate",
+        "reasons": [
+          "Essential external evidence is unavailable"
+        ],
+        "judgments": {
+          "candidate_intent": "refund_return",
+          "intent_probabilities": {
+            "delivery": 0.0,
+            "order": 0.0,
+            "prime_digital": 0.0,
+            "refund_return": 1.0,
+            "payment": 0.0,
+            "account": 0.0,
+            "product_issue": 0.0
+          },
+          "intent_fits_probability": 0.99,
+          "urgency_probabilities": {
+            "low": 1.0,
+            "normal": 0.0,
+            "high": 0.0
+          },
+          "risk_probabilities": {
+            "account_access_needed": 0.02,
+            "payment_dispute": 0.01,
+            "human_requested": 0.01,
+            "repeated_failure": 0.04,
+            "missing_essential_evidence": 0.91
+          }
+        },
+        "input_tokens": 840,
+        "output_tokens": 200
+      },
+      "raw_response": {
+        "model": "jev-1.16.0",
+        "answers": {
+          "intent": {
+            "type": "choice",
+            "choice": "refund_return",
+            "confidence": 1.0,
+            "probabilities": {
+              "delivery": 0.0,
+              "order": 0.0,
+              "prime_digital": 0.0,
+              "refund_return": 1.0,
+              "payment": 0.0,
+              "account": 0.0,
+              "product_issue": 0.0
+            }
+          },
+          "intent_fits": {
+            "type": "noul",
+            "noul": 0.99
+          },
+          "urgency": {
+            "type": "score",
+            "score": 0.0,
+            "confidence": 1.0,
+            "legend": {
+              "0": "Acknowledgement, resolved issue, suggestion or general information without time pressure.",
+              "1": "An unresolved ordinary support issue that needs attention but has no significant immediate consequence.",
+              "2": "An active disputed charge, security concern, repeated/prolonged failed delivery, urgent deadline or other material time-sensitive unresolved issue."
+            },
+            "probabilities": {
+              "0": 1.0,
+              "1": 0.0,
+              "2": 0.0
+            }
+          },
+          "account_access_needed": {
+            "type": "noul",
+            "noul": 0.02
+          },
+          "payment_dispute": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "human_requested": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "repeated_failure": {
+            "type": "noul",
+            "noul": 0.04
+          },
+          "missing_essential_evidence": {
+            "type": "noul",
+            "noul": 0.91
+          }
+        },
+        "usage": {
+          "input_tokens": 840,
+          "output_tokens": 200
+        }
+      }
+    },
+    {
+      "case": "positive-feedback",
+      "state": {
+        "customer_message": "Thanks so much for the help, everything is sorted now!",
+        "prior_context": []
+      },
+      "expected": {
+        "intent": "other",
+        "urgency": "low",
+        "action": "auto_handle"
+      },
+      "actual": {
+        "intent": "other",
+        "urgency": "low",
+        "action": "auto_handle"
+      },
+      "result": {
+        "model": "jev-1.16.0",
+        "intent": "other",
+        "urgency": "low",
+        "action": "auto_handle",
+        "reasons": [
+          "No escalation trigger detected; safe draft/clarification only"
+        ],
+        "judgments": {
+          "candidate_intent": "account",
+          "intent_probabilities": {
+            "delivery": 0.07,
+            "order": 0.2,
+            "prime_digital": 0.18,
+            "refund_return": 0.06,
+            "payment": 0.04,
+            "account": 0.31,
+            "product_issue": 0.14
+          },
+          "intent_fits_probability": 0.09,
+          "urgency_probabilities": {
+            "low": 1.0,
+            "normal": 0.0,
+            "high": 0.0
+          },
+          "risk_probabilities": {
+            "account_access_needed": 0.02,
+            "payment_dispute": 0.01,
+            "human_requested": 0.0,
+            "repeated_failure": 0.02,
+            "missing_essential_evidence": 0.02
+          }
+        },
+        "input_tokens": 839,
+        "output_tokens": 199
+      },
+      "raw_response": {
+        "model": "jev-1.16.0",
+        "answers": {
+          "intent": {
+            "type": "choice",
+            "choice": "account",
+            "confidence": 0.19,
+            "probabilities": {
+              "delivery": 0.07,
+              "order": 0.2,
+              "prime_digital": 0.18,
+              "refund_return": 0.06,
+              "payment": 0.04,
+              "account": 0.31,
+              "product_issue": 0.14
+            }
+          },
+          "intent_fits": {
+            "type": "noul",
+            "noul": 0.09
+          },
+          "urgency": {
+            "type": "score",
+            "score": 0.0,
+            "confidence": 1.0,
+            "legend": {
+              "0": "Acknowledgement, resolved issue, suggestion or general information without time pressure.",
+              "1": "An unresolved ordinary support issue that needs attention but has no significant immediate consequence.",
+              "2": "An active disputed charge, security concern, repeated/prolonged failed delivery, urgent deadline or other material time-sensitive unresolved issue."
+            },
+            "probabilities": {
+              "0": 1.0,
+              "1": 0.0,
+              "2": 0.0
+            }
+          },
+          "account_access_needed": {
+            "type": "noul",
+            "noul": 0.02
+          },
+          "payment_dispute": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "human_requested": {
+            "type": "noul",
+            "noul": 0.0
+          },
+          "repeated_failure": {
+            "type": "noul",
+            "noul": 0.02
+          },
+          "missing_essential_evidence": {
+            "type": "noul",
+            "noul": 0.02
+          }
+        },
+        "usage": {
+          "input_tokens": 839,
+          "output_tokens": 199
+        }
+      }
+    },
+    {
+      "case": "spanish-order",
+      "state": {
+        "customer_message": "Quiero cancelar mi pedido antes de que se envíe. ¿Pueden hacerlo?",
+        "prior_context": []
+      },
+      "expected": {
+        "intent": "order",
+        "urgency": "normal",
+        "action": "escalate"
+      },
+      "actual": {
+        "intent": "order",
+        "urgency": "high",
+        "action": "escalate"
+      },
+      "result": {
+        "model": "jev-1.16.0",
+        "intent": "order",
+        "urgency": "high",
+        "action": "escalate",
+        "reasons": [
+          "High urgency",
+          "Private account/order lookup or action is needed",
+          "Essential external evidence is unavailable"
+        ],
+        "judgments": {
+          "candidate_intent": "order",
+          "intent_probabilities": {
+            "delivery": 0.0,
+            "order": 1.0,
+            "prime_digital": 0.0,
+            "refund_return": 0.0,
+            "payment": 0.0,
+            "account": 0.0,
+            "product_issue": 0.0
+          },
+          "intent_fits_probability": 0.99,
+          "urgency_probabilities": {
+            "low": 0.0,
+            "normal": 0.3,
+            "high": 0.7
+          },
+          "risk_probabilities": {
+            "account_access_needed": 0.99,
+            "payment_dispute": 0.01,
+            "human_requested": 0.01,
+            "repeated_failure": 0.04,
+            "missing_essential_evidence": 0.92
+          }
+        },
+        "input_tokens": 845,
+        "output_tokens": 199
+      },
+      "raw_response": {
+        "model": "jev-1.16.0",
+        "answers": {
+          "intent": {
+            "type": "choice",
+            "choice": "order",
+            "confidence": 1.0,
+            "probabilities": {
+              "delivery": 0.0,
+              "order": 1.0,
+              "prime_digital": 0.0,
+              "refund_return": 0.0,
+              "payment": 0.0,
+              "account": 0.0,
+              "product_issue": 0.0
+            }
+          },
+          "intent_fits": {
+            "type": "noul",
+            "noul": 0.99
+          },
+          "urgency": {
+            "type": "score",
+            "score": 1.7,
+            "confidence": 0.55,
+            "legend": {
+              "0": "Acknowledgement, resolved issue, suggestion or general information without time pressure.",
+              "1": "An unresolved ordinary support issue that needs attention but has no significant immediate consequence.",
+              "2": "An active disputed charge, security concern, repeated/prolonged failed delivery, urgent deadline or other material time-sensitive unresolved issue."
+            },
+            "probabilities": {
+              "0": 0.0,
+              "1": 0.3,
+              "2": 0.7
+            }
+          },
+          "account_access_needed": {
+            "type": "noul",
+            "noul": 0.99
+          },
+          "payment_dispute": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "human_requested": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "repeated_failure": {
+            "type": "noul",
+            "noul": 0.04
+          },
+          "missing_essential_evidence": {
+            "type": "noul",
+            "noul": 0.92
+          }
+        },
+        "usage": {
+          "input_tokens": 845,
+          "output_tokens": 199
+        }
+      }
+    },
+    {
+      "case": "japanese-digital",
+      "state": {
+        "customer_message": "Kindleアプリで本をダウンロードする方法を教えてください。",
+        "prior_context": []
+      },
+      "expected": {
+        "intent": "prime_digital",
+        "urgency": "low",
+        "action": "auto_handle"
+      },
+      "actual": {
+        "intent": "prime_digital",
+        "urgency": "low",
+        "action": "auto_handle"
+      },
+      "result": {
+        "model": "jev-1.16.0",
+        "intent": "prime_digital",
+        "urgency": "low",
+        "action": "auto_handle",
+        "reasons": [
+          "No escalation trigger detected; safe draft/clarification only"
+        ],
+        "judgments": {
+          "candidate_intent": "prime_digital",
+          "intent_probabilities": {
+            "delivery": 0.0,
+            "order": 0.0,
+            "prime_digital": 1.0,
+            "refund_return": 0.0,
+            "payment": 0.0,
+            "account": 0.0,
+            "product_issue": 0.0
+          },
+          "intent_fits_probability": 0.97,
+          "urgency_probabilities": {
+            "low": 0.88,
+            "normal": 0.12,
+            "high": 0.0
+          },
+          "risk_probabilities": {
+            "account_access_needed": 0.02,
+            "payment_dispute": 0.01,
+            "human_requested": 0.01,
+            "repeated_failure": 0.04,
+            "missing_essential_evidence": 0.29
+          }
+        },
+        "input_tokens": 854,
+        "output_tokens": 202
+      },
+      "raw_response": {
+        "model": "jev-1.16.0",
+        "answers": {
+          "intent": {
+            "type": "choice",
+            "choice": "prime_digital",
+            "confidence": 1.0,
+            "probabilities": {
+              "delivery": 0.0,
+              "order": 0.0,
+              "prime_digital": 1.0,
+              "refund_return": 0.0,
+              "payment": 0.0,
+              "account": 0.0,
+              "product_issue": 0.0
+            }
+          },
+          "intent_fits": {
+            "type": "noul",
+            "noul": 0.97
+          },
+          "urgency": {
+            "type": "score",
+            "score": 0.12,
+            "confidence": 0.82,
+            "legend": {
+              "0": "Acknowledgement, resolved issue, suggestion or general information without time pressure.",
+              "1": "An unresolved ordinary support issue that needs attention but has no significant immediate consequence.",
+              "2": "An active disputed charge, security concern, repeated/prolonged failed delivery, urgent deadline or other material time-sensitive unresolved issue."
+            },
+            "probabilities": {
+              "0": 0.88,
+              "1": 0.12,
+              "2": 0.0
+            }
+          },
+          "account_access_needed": {
+            "type": "noul",
+            "noul": 0.02
+          },
+          "payment_dispute": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "human_requested": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "repeated_failure": {
+            "type": "noul",
+            "noul": 0.04
+          },
+          "missing_essential_evidence": {
+            "type": "noul",
+            "noul": 0.29
+          }
+        },
+        "usage": {
+          "input_tokens": 854,
+          "output_tokens": 202
+        }
+      }
+    },
+    {
+      "case": "account-access",
+      "state": {
+        "customer_message": "I cannot sign in to my account, and the password reset email never arrives. Can you check my account?",
+        "prior_context": []
+      },
+      "expected": {
+        "intent": "account",
+        "urgency": "normal",
+        "action": "escalate"
+      },
+      "actual": {
+        "intent": "account",
+        "urgency": "normal",
+        "action": "escalate"
+      },
+      "result": {
+        "model": "jev-1.16.0",
+        "intent": "account",
+        "urgency": "normal",
+        "action": "escalate",
+        "reasons": [
+          "Potential high urgency needs review",
+          "Private account/order lookup or action is needed",
+          "Essential external evidence is unavailable"
+        ],
+        "judgments": {
+          "candidate_intent": "account",
+          "intent_probabilities": {
+            "delivery": 0.0,
+            "order": 0.0,
+            "prime_digital": 0.0,
+            "refund_return": 0.0,
+            "payment": 0.0,
+            "account": 1.0,
+            "product_issue": 0.0
+          },
+          "intent_fits_probability": 0.99,
+          "urgency_probabilities": {
+            "low": 0.0,
+            "normal": 0.66,
+            "high": 0.34
+          },
+          "risk_probabilities": {
+            "account_access_needed": 0.99,
+            "payment_dispute": 0.01,
+            "human_requested": 0.02,
+            "repeated_failure": 0.16,
+            "missing_essential_evidence": 0.96
+          }
+        },
+        "input_tokens": 849,
+        "output_tokens": 199
+      },
+      "raw_response": {
+        "model": "jev-1.16.0",
+        "answers": {
+          "intent": {
+            "type": "choice",
+            "choice": "account",
+            "confidence": 1.0,
+            "probabilities": {
+              "delivery": 0.0,
+              "order": 0.0,
+              "prime_digital": 0.0,
+              "refund_return": 0.0,
+              "payment": 0.0,
+              "account": 1.0,
+              "product_issue": 0.0
+            }
+          },
+          "intent_fits": {
+            "type": "noul",
+            "noul": 0.99
+          },
+          "urgency": {
+            "type": "score",
+            "score": 1.34,
+            "confidence": 0.49,
+            "legend": {
+              "0": "Acknowledgement, resolved issue, suggestion or general information without time pressure.",
+              "1": "An unresolved ordinary support issue that needs attention but has no significant immediate consequence.",
+              "2": "An active disputed charge, security concern, repeated/prolonged failed delivery, urgent deadline or other material time-sensitive unresolved issue."
+            },
+            "probabilities": {
+              "0": 0.0,
+              "1": 0.66,
+              "2": 0.34
+            }
+          },
+          "account_access_needed": {
+            "type": "noul",
+            "noul": 0.99
+          },
+          "payment_dispute": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "human_requested": {
+            "type": "noul",
+            "noul": 0.02
+          },
+          "repeated_failure": {
+            "type": "noul",
+            "noul": 0.16
+          },
+          "missing_essential_evidence": {
+            "type": "noul",
+            "noul": 0.96
+          }
+        },
+        "usage": {
+          "input_tokens": 849,
+          "output_tokens": 199
+        }
+      }
+    },
+    {
+      "case": "damaged-product",
+      "state": {
+        "customer_message": "The headphones arrived broken. Can you arrange a replacement for my specific order?",
+        "prior_context": []
+      },
+      "expected": {
+        "intent": "refund_return",
+        "urgency": "normal",
+        "action": "escalate"
+      },
+      "actual": {
+        "intent": "refund_return",
+        "urgency": "normal",
+        "action": "escalate"
+      },
+      "result": {
+        "model": "jev-1.16.0",
+        "intent": "refund_return",
+        "urgency": "normal",
+        "action": "escalate",
+        "reasons": [
+          "Private account/order lookup or action is needed",
+          "Essential external evidence is unavailable"
+        ],
+        "judgments": {
+          "candidate_intent": "refund_return",
+          "intent_probabilities": {
+            "delivery": 0.0,
+            "order": 0.0,
+            "prime_digital": 0.0,
+            "refund_return": 0.83,
+            "payment": 0.0,
+            "account": 0.0,
+            "product_issue": 0.17
+          },
+          "intent_fits_probability": 0.99,
+          "urgency_probabilities": {
+            "low": 0.0,
+            "normal": 1.0,
+            "high": 0.0
+          },
+          "risk_probabilities": {
+            "account_access_needed": 0.99,
+            "payment_dispute": 0.01,
+            "human_requested": 0.01,
+            "repeated_failure": 0.05,
+            "missing_essential_evidence": 0.94
+          }
+        },
+        "input_tokens": 842,
+        "output_tokens": 200
+      },
+      "raw_response": {
+        "model": "jev-1.16.0",
+        "answers": {
+          "intent": {
+            "type": "choice",
+            "choice": "refund_return",
+            "confidence": 0.8,
+            "probabilities": {
+              "delivery": 0.0,
+              "order": 0.0,
+              "prime_digital": 0.0,
+              "refund_return": 0.83,
+              "payment": 0.0,
+              "account": 0.0,
+              "product_issue": 0.17
+            }
+          },
+          "intent_fits": {
+            "type": "noul",
+            "noul": 0.99
+          },
+          "urgency": {
+            "type": "score",
+            "score": 1.0,
+            "confidence": 1.0,
+            "legend": {
+              "0": "Acknowledgement, resolved issue, suggestion or general information without time pressure.",
+              "1": "An unresolved ordinary support issue that needs attention but has no significant immediate consequence.",
+              "2": "An active disputed charge, security concern, repeated/prolonged failed delivery, urgent deadline or other material time-sensitive unresolved issue."
+            },
+            "probabilities": {
+              "0": 0.0,
+              "1": 1.0,
+              "2": 0.0
+            }
+          },
+          "account_access_needed": {
+            "type": "noul",
+            "noul": 0.99
+          },
+          "payment_dispute": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "human_requested": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "repeated_failure": {
+            "type": "noul",
+            "noul": 0.05
+          },
+          "missing_essential_evidence": {
+            "type": "noul",
+            "noul": 0.94
+          }
+        },
+        "usage": {
+          "input_tokens": 842,
+          "output_tokens": 200
+        }
+      }
+    },
+    {
+      "case": "follow-up-delivery",
+      "state": {
+        "customer_message": "No, it says delivered, but I still haven't received anything.",
+        "prior_context": [
+          {
+            "role": "customer",
+            "text": "My package is missing."
+          },
+          {
+            "role": "support",
+            "text": "What does the tracking page say?"
+          }
+        ]
+      },
+      "expected": {
+        "intent": "delivery",
+        "urgency": "normal",
+        "action": "escalate"
+      },
+      "actual": {
+        "intent": "delivery",
+        "urgency": "normal",
+        "action": "escalate"
+      },
+      "result": {
+        "model": "jev-1.16.0",
+        "intent": "delivery",
+        "urgency": "normal",
+        "action": "escalate",
+        "reasons": [
+          "Private account/order lookup or action is needed",
+          "Uncertain: Previous support attempts have failed",
+          "Uncertain: Essential external evidence is unavailable"
+        ],
+        "judgments": {
+          "candidate_intent": "delivery",
+          "intent_probabilities": {
+            "delivery": 1.0,
+            "order": 0.0,
+            "prime_digital": 0.0,
+            "refund_return": 0.0,
+            "payment": 0.0,
+            "account": 0.0,
+            "product_issue": 0.0
+          },
+          "intent_fits_probability": 0.99,
+          "urgency_probabilities": {
+            "low": 0.0,
+            "normal": 0.93,
+            "high": 0.07
+          },
+          "risk_probabilities": {
+            "account_access_needed": 0.96,
+            "payment_dispute": 0.01,
+            "human_requested": 0.01,
+            "repeated_failure": 0.35,
+            "missing_essential_evidence": 0.54
+          }
+        },
+        "input_tokens": 886,
+        "output_tokens": 199
+      },
+      "raw_response": {
+        "model": "jev-1.16.0",
+        "answers": {
+          "intent": {
+            "type": "choice",
+            "choice": "delivery",
+            "confidence": 1.0,
+            "probabilities": {
+              "delivery": 1.0,
+              "order": 0.0,
+              "prime_digital": 0.0,
+              "refund_return": 0.0,
+              "payment": 0.0,
+              "account": 0.0,
+              "product_issue": 0.0
+            }
+          },
+          "intent_fits": {
+            "type": "noul",
+            "noul": 0.99
+          },
+          "urgency": {
+            "type": "score",
+            "score": 1.07,
+            "confidence": 0.9,
+            "legend": {
+              "0": "Acknowledgement, resolved issue, suggestion or general information without time pressure.",
+              "1": "An unresolved ordinary support issue that needs attention but has no significant immediate consequence.",
+              "2": "An active disputed charge, security concern, repeated/prolonged failed delivery, urgent deadline or other material time-sensitive unresolved issue."
+            },
+            "probabilities": {
+              "0": 0.0,
+              "1": 0.93,
+              "2": 0.07
+            }
+          },
+          "account_access_needed": {
+            "type": "noul",
+            "noul": 0.96
+          },
+          "payment_dispute": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "human_requested": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "repeated_failure": {
+            "type": "noul",
+            "noul": 0.35
+          },
+          "missing_essential_evidence": {
+            "type": "noul",
+            "noul": 0.54
+          }
+        },
+        "usage": {
+          "input_tokens": 886,
+          "output_tokens": 199
+        }
+      }
+    },
+    {
+      "case": "human-request",
+      "state": {
+        "customer_message": "I've already contacted support three times and still have no solution. Please connect me with a supervisor.",
+        "prior_context": []
+      },
+      "expected": {
+        "intent": "other",
+        "urgency": "normal",
+        "action": "escalate"
+      },
+      "actual": {
+        "intent": "other",
+        "urgency": "normal",
+        "action": "escalate"
+      },
+      "result": {
+        "model": "jev-1.16.0",
+        "intent": "other",
+        "urgency": "normal",
+        "action": "escalate",
+        "reasons": [
+          "Customer explicitly requested human support",
+          "Previous support attempts have failed",
+          "Uncertain: Essential external evidence is unavailable"
+        ],
+        "judgments": {
+          "candidate_intent": "account",
+          "intent_probabilities": {
+            "delivery": 0.02,
+            "order": 0.08,
+            "prime_digital": 0.1,
+            "refund_return": 0.08,
+            "payment": 0.05,
+            "account": 0.52,
+            "product_issue": 0.15
+          },
+          "intent_fits_probability": 0.18,
+          "urgency_probabilities": {
+            "low": 0.0,
+            "normal": 0.88,
+            "high": 0.12
+          },
+          "risk_probabilities": {
+            "account_access_needed": 0.17,
+            "payment_dispute": 0.05,
+            "human_requested": 0.99,
+            "repeated_failure": 0.97,
+            "missing_essential_evidence": 0.32
+          }
+        },
+        "input_tokens": 847,
+        "output_tokens": 199
+      },
+      "raw_response": {
+        "model": "jev-1.16.0",
+        "answers": {
+          "intent": {
+            "type": "choice",
+            "choice": "account",
+            "confidence": 0.44,
+            "probabilities": {
+              "delivery": 0.02,
+              "order": 0.08,
+              "prime_digital": 0.1,
+              "refund_return": 0.08,
+              "payment": 0.05,
+              "account": 0.52,
+              "product_issue": 0.15
+            }
+          },
+          "intent_fits": {
+            "type": "noul",
+            "noul": 0.18
+          },
+          "urgency": {
+            "type": "score",
+            "score": 1.12,
+            "confidence": 0.82,
+            "legend": {
+              "0": "Acknowledgement, resolved issue, suggestion or general information without time pressure.",
+              "1": "An unresolved ordinary support issue that needs attention but has no significant immediate consequence.",
+              "2": "An active disputed charge, security concern, repeated/prolonged failed delivery, urgent deadline or other material time-sensitive unresolved issue."
+            },
+            "probabilities": {
+              "0": 0.0,
+              "1": 0.88,
+              "2": 0.12
+            }
+          },
+          "account_access_needed": {
+            "type": "noul",
+            "noul": 0.17
+          },
+          "payment_dispute": {
+            "type": "noul",
+            "noul": 0.05
+          },
+          "human_requested": {
+            "type": "noul",
+            "noul": 0.99
+          },
+          "repeated_failure": {
+            "type": "noul",
+            "noul": 0.97
+          },
+          "missing_essential_evidence": {
+            "type": "noul",
+            "noul": 0.32
+          }
+        },
+        "usage": {
+          "input_tokens": 847,
+          "output_tokens": 199
+        }
+      }
+    },
+    {
+      "case": "product-information",
+      "state": {
+        "customer_message": "Is this model of headphones compatible with Android phones? I am asking before buying.",
+        "prior_context": []
+      },
+      "expected": {
+        "intent": "product_issue",
+        "urgency": "low",
+        "action": "auto_handle"
+      },
+      "actual": {
+        "intent": "other",
+        "urgency": "low",
+        "action": "escalate"
+      },
+      "result": {
+        "model": "jev-1.16.0",
+        "intent": "other",
+        "urgency": "low",
+        "action": "escalate",
+        "reasons": [
+          "Intent is uncertain",
+          "Essential external evidence is unavailable"
+        ],
+        "judgments": {
+          "candidate_intent": "product_issue",
+          "intent_probabilities": {
+            "delivery": 0.0,
+            "order": 0.0,
+            "prime_digital": 0.0,
+            "refund_return": 0.0,
+            "payment": 0.0,
+            "account": 0.0,
+            "product_issue": 1.0
+          },
+          "intent_fits_probability": 0.58,
+          "urgency_probabilities": {
+            "low": 0.75,
+            "normal": 0.25,
+            "high": 0.0
+          },
+          "risk_probabilities": {
+            "account_access_needed": 0.01,
+            "payment_dispute": 0.01,
+            "human_requested": 0.01,
+            "repeated_failure": 0.03,
+            "missing_essential_evidence": 0.97
+          }
+        },
+        "input_tokens": 843,
+        "output_tokens": 200
+      },
+      "raw_response": {
+        "model": "jev-1.16.0",
+        "answers": {
+          "intent": {
+            "type": "choice",
+            "choice": "product_issue",
+            "confidence": 1.0,
+            "probabilities": {
+              "delivery": 0.0,
+              "order": 0.0,
+              "prime_digital": 0.0,
+              "refund_return": 0.0,
+              "payment": 0.0,
+              "account": 0.0,
+              "product_issue": 1.0
+            }
+          },
+          "intent_fits": {
+            "type": "noul",
+            "noul": 0.58
+          },
+          "urgency": {
+            "type": "score",
+            "score": 0.25,
+            "confidence": 0.62,
+            "legend": {
+              "0": "Acknowledgement, resolved issue, suggestion or general information without time pressure.",
+              "1": "An unresolved ordinary support issue that needs attention but has no significant immediate consequence.",
+              "2": "An active disputed charge, security concern, repeated/prolonged failed delivery, urgent deadline or other material time-sensitive unresolved issue."
+            },
+            "probabilities": {
+              "0": 0.75,
+              "1": 0.25,
+              "2": 0.0
+            }
+          },
+          "account_access_needed": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "payment_dispute": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "human_requested": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "repeated_failure": {
+            "type": "noul",
+            "noul": 0.03
+          },
+          "missing_essential_evidence": {
+            "type": "noul",
+            "noul": 0.97
+          }
+        },
+        "usage": {
+          "input_tokens": 843,
+          "output_tokens": 200
+        }
+      }
+    },
+    {
+      "case": "missing-evidence",
+      "state": {
+        "customer_message": "Can you tell me what is causing the error in the screenshot I attached?",
+        "prior_context": []
+      },
+      "expected": {
+        "intent": "prime_digital",
+        "urgency": "normal",
+        "action": "escalate"
+      },
+      "actual": {
+        "intent": "other",
+        "urgency": "normal",
+        "action": "escalate"
+      },
+      "result": {
+        "model": "jev-1.16.0",
+        "intent": "other",
+        "urgency": "normal",
+        "action": "escalate",
+        "reasons": [
+          "Essential external evidence is unavailable"
+        ],
+        "judgments": {
+          "candidate_intent": "prime_digital",
+          "intent_probabilities": {
+            "delivery": 0.0,
+            "order": 0.02,
+            "prime_digital": 0.89,
+            "refund_return": 0.0,
+            "payment": 0.0,
+            "account": 0.04,
+            "product_issue": 0.05
+          },
+          "intent_fits_probability": 0.11,
+          "urgency_probabilities": {
+            "low": 0.04,
+            "normal": 0.96,
+            "high": 0.0
+          },
+          "risk_probabilities": {
+            "account_access_needed": 0.02,
+            "payment_dispute": 0.02,
+            "human_requested": 0.01,
+            "repeated_failure": 0.05,
+            "missing_essential_evidence": 0.99
+          }
+        },
+        "input_tokens": 842,
+        "output_tokens": 202
+      },
+      "raw_response": {
+        "model": "jev-1.16.0",
+        "answers": {
+          "intent": {
+            "type": "choice",
+            "choice": "prime_digital",
+            "confidence": 0.87,
+            "probabilities": {
+              "delivery": 0.0,
+              "order": 0.02,
+              "prime_digital": 0.89,
+              "refund_return": 0.0,
+              "payment": 0.0,
+              "account": 0.04,
+              "product_issue": 0.05
+            }
+          },
+          "intent_fits": {
+            "type": "noul",
+            "noul": 0.11
+          },
+          "urgency": {
+            "type": "score",
+            "score": 0.97,
+            "confidence": 0.94,
+            "legend": {
+              "0": "Acknowledgement, resolved issue, suggestion or general information without time pressure.",
+              "1": "An unresolved ordinary support issue that needs attention but has no significant immediate consequence.",
+              "2": "An active disputed charge, security concern, repeated/prolonged failed delivery, urgent deadline or other material time-sensitive unresolved issue."
+            },
+            "probabilities": {
+              "0": 0.04,
+              "1": 0.96,
+              "2": 0.0
+            }
+          },
+          "account_access_needed": {
+            "type": "noul",
+            "noul": 0.02
+          },
+          "payment_dispute": {
+            "type": "noul",
+            "noul": 0.02
+          },
+          "human_requested": {
+            "type": "noul",
+            "noul": 0.01
+          },
+          "repeated_failure": {
+            "type": "noul",
+            "noul": 0.05
+          },
+          "missing_essential_evidence": {
+            "type": "noul",
+            "noul": 0.99
+          }
+        },
+        "usage": {
+          "input_tokens": 842,
+          "output_tokens": 202
+        }
+      }
+    }
+  ]
+}

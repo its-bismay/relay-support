@@ -1,0 +1,9 @@
+[
+  {"name":"retest-general-return-information","message":"Where can I find general information on how to return an item?","expected":{"intent":"refund_return","urgency":"low","action":"auto_handle"}},
+  {"name":"retest-product-information","message":"Is this model of headphones compatible with Android phones? I am asking before buying.","expected":{"intent":"product_issue","urgency":"low","action":"auto_handle"}},
+  {"name":"retest-missing-evidence","message":"Can you tell me what is causing the error in the screenshot I attached?","expected":{"intent":"other","urgency":"normal","action":"escalate"}},
+  {"name":"fresh-tracking-guide","message":"How can I track a package once I place an order?","expected":{"intent":"delivery","urgency":"low","action":"auto_handle"}},
+  {"name":"fresh-current-seller","message":"Can you verify if Example Electronics is currently an authorized reseller of this brand?","expected":{"intent":"product_issue","urgency":"low","action":"escalate"}},
+  {"name":"fresh-prime-information","message":"Could you explain what benefits a Prime membership generally includes?","expected":{"intent":"prime_digital","urgency":"low","action":"auto_handle"}},
+  {"name":"fresh-german-payment","message":"Auf meiner Kreditkarte wurde heute eine Zahlung bei Amazon abgebucht, die ich nicht autorisiert habe. Bitte helfen Sie mir.","expected":{"intent":"payment","urgency":"high","action":"escalate"}}
+]

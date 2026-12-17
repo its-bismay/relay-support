@@ -102,3 +102,67 @@ not a calibrated confidence score or a guarantee that a historical reply is
 helpful. Some semantically related threads end with generic acknowledgements,
 and the source's 2017 replies are not current company policies. Response
 generation and formal held-out retrieval evaluation are separate milestones.
+
+## Jev ticket triage
+
+The TypeSafe key is configured in the ignored root `.env`:
+
+```dotenv
+TYPESAFE_API_KEY=
+```
+
+The implementation calls TypeSafe's System One HTTP API through the existing
+HTTPX client. It pins `jev-1.16.0` and sends the current customer message,
+earlier customer/support turns and all nine structured questions in one
+request. No custom model or dashboard-side intent setup is required.
+
+From `server/`:
+
+```sh
+uv run python -m scripts.classify "I was charged twice for my order"
+uv run python -m unittest discover -s tests -v
+uv run python -m scripts.check_jev --suite followup
+```
+
+`classify` supports the same optional `--context` JSON file as retrieval.
+The live smoke command uses the API key and sends only synthetic messages;
+it makes one request per selected test case. To cap requests use `--limit`.
+
+### Intent and urgency taxonomy
+
+- Choice options: `delivery`, `order`, `prime_digital`, `refund_return`,
+  `payment`, `account`, `product_issue`. A separate intent-fit Noul and
+  probability threshold allow the application to return `other`.
+- Score rubric: `low`, `normal`, `high`. Use the most probable rubric level
+  and prefer the higher level on ties.
+- Nouls detect private account/order access needs, payment disputes, explicit
+  requests for a human, repeated unresolved attempts, missing essential
+  referenced evidence and specific current facts needing verification.
+
+Python applies deterministic escalation rules. High or potentially high
+urgency, uncertain intent or any positive/uncertain risk judgment requires
+human review. The initial probability boundaries are 0.30 and 0.70 for Nouls,
+and 0.60 for the selected intent. They are starting policy values, not
+thresholds calibrated on the 50-example held-out dataset. `auto_handle` means
+safe draft, clarification or general guidance only; it does not send a reply
+or perform an order/account action.
+
+Requests are sequential with a two-second minimum interval. API errors
+(including rate limits), invalid responses and missing answers raise
+`JevAPIError` requiring human review, rather than permitting automation.
+Check the current organization limits at
+[TypeSafe Console](https://console.typesafe.ai/rate-limits).
+
+### Synthetic testing
+
+The test fixtures retain the synthetic cases, exact shared questions and
+state, raw structured answers and routing outcomes. The first 12-case trial
+matched 10 intents, 11 urgency labels and 10 routing labels. After clarifying
+the evidence and intent-fit judgments, the seven-case follow-up matched seven
+intents, six urgency labels and six routing labels. Four of those cases were
+new. A product compatibility question was conservatively escalated and a
+seller verification request was classified as normal rather than low urgency.
+
+These are smoke checks, not a production accuracy estimate. The 50 held-out
+evaluation records were not sent to TypeSafe. All eight policy/response unit
+tests and three existing retrieval tests pass.

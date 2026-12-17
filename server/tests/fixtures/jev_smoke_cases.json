@@ -1,0 +1,14 @@
+[
+  {"name":"delivery-delay","message":"My parcel was due yesterday and has not arrived. Can you check its tracking status?","expected":{"intent":"delivery","urgency":"normal","action":"escalate"}},
+  {"name":"duplicate-charge","message":"I was charged twice for one purchase today. Please investigate and refund the extra charge.","expected":{"intent":"payment","urgency":"high","action":"escalate"}},
+  {"name":"return-information","message":"Where can I find general information on how to return an item?","expected":{"intent":"refund_return","urgency":"low","action":"auto_handle"}},
+  {"name":"positive-feedback","message":"Thanks so much for the help, everything is sorted now!","expected":{"intent":"other","urgency":"low","action":"auto_handle"}},
+  {"name":"spanish-order","message":"Quiero cancelar mi pedido antes de que se envíe. ¿Pueden hacerlo?","expected":{"intent":"order","urgency":"normal","action":"escalate"}},
+  {"name":"japanese-digital","message":"Kindleアプリで本をダウンロードする方法を教えてください。","expected":{"intent":"prime_digital","urgency":"low","action":"auto_handle"}},
+  {"name":"account-access","message":"I cannot sign in to my account, and the password reset email never arrives. Can you check my account?","expected":{"intent":"account","urgency":"normal","action":"escalate"}},
+  {"name":"damaged-product","message":"The headphones arrived broken. Can you arrange a replacement for my specific order?","expected":{"intent":"refund_return","urgency":"normal","action":"escalate"}},
+  {"name":"follow-up-delivery","message":"No, it says delivered, but I still haven't received anything.","context":[{"role":"customer","text":"My package is missing."},{"role":"support","text":"What does the tracking page say?"}],"expected":{"intent":"delivery","urgency":"normal","action":"escalate"}},
+  {"name":"human-request","message":"I've already contacted support three times and still have no solution. Please connect me with a supervisor.","expected":{"intent":"other","urgency":"normal","action":"escalate"}},
+  {"name":"product-information","message":"Is this model of headphones compatible with Android phones? I am asking before buying.","expected":{"intent":"product_issue","urgency":"low","action":"auto_handle"}},
+  {"name":"missing-evidence","message":"Can you tell me what is causing the error in the screenshot I attached?","expected":{"intent":"prime_digital","urgency":"normal","action":"escalate"}}
+]

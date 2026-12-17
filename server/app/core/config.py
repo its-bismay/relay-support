@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     postgres_password: str = "support_agent_dev"
 
     jina_api_key: SecretStr = SecretStr("")
+    typesafe_api_key: SecretStr = SecretStr("")
 
     @property
     def database_url(self) -> URL:
