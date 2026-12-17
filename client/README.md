@@ -1,16 +1,31 @@
-# React + Vite
+# Support Agent frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + Vite (JavaScript), Tailwind CSS and shadcn/ui with the existing light theme.
 
-Currently, two official plugins are available:
+```sh
+npm install
+cp .env.example .env
+npm run dev
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Set `VITE_API_URL` in `client/.env` to the FastAPI base URL (default:
+`http://127.0.0.1:8000`). Start the backend separately from `server/` using
+`uv run uvicorn app.main:app --reload`.
 
-## React Compiler
+- `/`: animated workflow illustration, actual backend test counts,
+  components and historical dataset overview. Golden-set evaluation is pending.
+- `/playground`: submits the customer message and optional prior turns to
+  `POST /api/agent/run`, displays initial Jev judgments, retrieved results,
+  final routing, Gemini draft and partial failures. Drafts are never sent.
+  No messages are stored by the frontend or API.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The workflow illustration is simulated; playground results come from the API.
+For static hosting, configure SPA routing fallback to `index.html`, set
+`VITE_API_URL` at build time and configure backend CORS for the frontend origin.
+This is a local-development app without authentication, so do not expose
+historical excerpts or allow arbitrary public requests to paid model providers.
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```sh
+npm run lint
+npm run build
+```
