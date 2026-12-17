@@ -1,7 +1,7 @@
 # Database setup
 
-The backend currently contains only SQLAlchemy models, an Alembic migration,
-and historical CSV ingestion. It does not require FastAPI or AI credentials.
+Database setup uses SQLAlchemy models, an Alembic migration, and historical
+CSV ingestion. These steps do not require FastAPI or AI credentials.
 
 From the repository root:
 
@@ -100,8 +100,7 @@ Exact search is sufficient for the 1,753 historical examples; no approximate
 vector index, reranker, or language filter is used. The similarity score is
 not a calibrated confidence score or a guarantee that a historical reply is
 helpful. Some semantically related threads end with generic acknowledgements,
-and the source's 2017 replies are not current company policies. Response
-generation and formal held-out retrieval evaluation are separate milestones.
+and the source's 2017 replies are not current company policies. Formal held-out retrieval evaluation remains a separate milestone.
 
 ## Jev ticket triage
 
@@ -166,3 +165,34 @@ seller verification request was classified as normal rather than low urgency.
 These are smoke checks, not a production accuracy estimate. The 50 held-out
 evaluation records were not sent to TypeSafe. All eight policy/response unit
 tests and three existing retrieval tests pass.
+
+## Support agent workflow
+
+Set `GEMINI_API_KEY` and your chosen `GEMINI_MODEL` in the root `.env`.
+The default model is `gemini-3.5-flash-lite`. With PostgreSQL running and
+historical embeddings loaded, run from `server/`:
+
+```sh
+uv sync --locked
+uv run python -m scripts.run_agent "How do I return an item?"
+uv run python -m scripts.run_agent "Where is that option?" --context context.json
+uv run python -m unittest discover -s tests -v
+```
+
+LangGraph runs Jev triage, LangChain/pgvector retrieval (top five), Gemini
+structured draft generation, and deterministic final routing. Gemini receives
+the current conversation and retrieved historical excerpts, so only use
+data you are permitted to send to those providers. Historical source citations
+are validated against the retrieved documents; this does not establish that
+the draft is factually correct or that a 2017 example reflects current policy.
+
+Jev escalation cannot be overridden by Gemini. Gemini can recommend additional
+human review. Missing retrieval results or service failures also escalate.
+An escalated result may include a safe draft for human review. Neither route
+sends a message or actually creates a human support ticket. The graph has no
+persistent memory: pass prior conversation turns explicitly using the same
+context JSON format as retrieval.
+
+Gemini calls are sequential with a two-second minimum interval per client,
+and errors are not automatically retried. The 50 held-out evaluation examples
+have not been used for this integration.

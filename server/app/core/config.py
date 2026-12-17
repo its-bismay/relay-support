@@ -18,6 +18,8 @@ class Settings(BaseSettings):
 
     jina_api_key: SecretStr = SecretStr("")
     typesafe_api_key: SecretStr = SecretStr("")
+    gemini_api_key: SecretStr = SecretStr("")
+    gemini_model: str = "gemini-3.5-flash-lite"
 
     @property
     def database_url(self) -> URL:
