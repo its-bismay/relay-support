@@ -69,3 +69,36 @@ To test a small number of missing examples first:
 ```sh
 uv run python -m scripts.embed_data --limit 5
 ```
+
+## Similarity retrieval
+
+The LangChain Core `SupportRetriever` uses Jina's `retrieval.query` mode for a
+customer message and its optional earlier turns. PostgreSQL ranks the stored
+historical vectors by exact cosine distance, then joins their customer and
+support messages into LangChain documents. Each document includes the
+historical context, actual support reply, source IDs, language codes,
+timestamps and cosine similarity.
+
+From `server/`:
+
+```sh
+uv sync --locked
+uv run python -m scripts.retrieve "My package hasn't arrived" --top-k 5
+uv run python -m unittest discover -s tests -v
+uv run python -m scripts.check_retrieval
+```
+
+For follow-ups, pass a JSON file with an ordered list of
+`{"role": "customer", "text": "..."}` / `{"role": "support", "text": "..."}`
+turns via `--context path/to/context.json`.
+
+Only the live searches call Jina. The database integration tests reuse a
+stored vector and mock the query embedding call. The live smoke checks use
+five synthetic customer queries, not the held-out evaluation dataset.
+
+Exact search is sufficient for the 1,753 historical examples; no approximate
+vector index, reranker, or language filter is used. The similarity score is
+not a calibrated confidence score or a guarantee that a historical reply is
+helpful. Some semantically related threads end with generic acknowledgements,
+and the source's 2017 replies are not current company policies. Response
+generation and formal held-out retrieval evaluation are separate milestones.
