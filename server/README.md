@@ -35,3 +35,37 @@ To verify the database schema against the models:
 ```sh
 uv run alembic check
 ```
+
+## Generate historical embeddings
+
+Add your Jina key to the ignored root `.env`:
+
+```dotenv
+JINA_API_KEY=
+```
+
+Then, from `server/`:
+
+```sh
+uv sync --locked
+uv run python -m scripts.embed_data
+```
+
+The embedding client uses `jina-embeddings-v3` with 1,024 dimensions,
+normalized float vectors and `retrieval.passage` for historical examples
+(`retrieval.query` for incoming messages). Each passage combines the
+customer message with its prior conversation context; the subsequent
+historical support reply is not embedded.
+
+The script processes only rows with NULL embeddings, in sequential batches
+of up to 32. It enforces a minimum two-second interval between requests and
+a rolling local budget of 30 requests and 60,000 tokens per minute, with
+bounded retries for rate-limit and transient server errors. Each successful
+batch is committed independently, so an interrupted run resumes safely.
+The database and API key are not logged. Evaluation data is never embedded.
+
+To test a small number of missing examples first:
+
+```sh
+uv run python -m scripts.embed_data --limit 5
+```

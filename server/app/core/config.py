@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -14,6 +15,8 @@ class Settings(BaseSettings):
     postgres_db: str = "support_agent"
     postgres_user: str = "support_agent"
     postgres_password: str = "support_agent_dev"
+
+    jina_api_key: SecretStr = SecretStr("")
 
     @property
     def database_url(self) -> URL:
