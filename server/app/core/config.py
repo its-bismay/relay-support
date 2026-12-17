@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     typesafe_api_key: SecretStr = SecretStr("")
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model: str = "gemini-3.5-flash-lite"
+    cors_origins: list[str] = [
+        "http://localhost:5173", "http://127.0.0.1:5173",
+        "http://localhost:3000", "http://127.0.0.1:3000",
+    ]
 
     @property
     def database_url(self) -> URL:

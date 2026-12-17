@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from sqlalchemy import select
 
-from app.database.session import SessionLocal
+from app.database.session import SessionLocal, engine
 from app.models import SupportExample
 from app.services.jina import JinaEmbeddings
 from app.services.retrieval import SupportRetriever, similarity_search
@@ -13,6 +13,7 @@ from app.services.retrieval import SupportRetriever, similarity_search
 class RetrievalTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.addClassCleanup(engine.dispose)
         with SessionLocal() as session:
             row = session.execute(
                 select(SupportExample.customer_message_id, SupportExample.embedding)

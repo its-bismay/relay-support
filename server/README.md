@@ -196,3 +196,56 @@ context JSON format as retrieval.
 Gemini calls are sequential with a two-second minimum interval per client,
 and errors are not automatically retried. The 50 held-out evaluation examples
 have not been used for this integration.
+
+## FastAPI
+
+From `server/`, with the configured keys and PostgreSQL running:
+
+```sh
+uv sync --locked
+uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Swagger UI: http://127.0.0.1:8000/docs
+
+| Endpoint | Purpose |
+|---|---|
+| GET /health | Process liveness (no database or provider calls) |
+| POST /api/agent/run | Run the full agent workflow and return UI-ready results |
+
+Example request:
+
+```json
+{
+  "customer_text": "Where do I find that option?",
+  "prior_context": [
+    {"role": "customer", "text": "I want to return a product."},
+    {"role": "support", "text": "Look for the order in your account."}
+  ]
+}
+```
+
+The POST runs the workflow once and returns:
+
+- `jev`: model, intent, urgency, triage action, reasons, all normalized
+  judgment probabilities and token usage.
+- `rag_results`: up to five ranked historical examples with cosine similarity,
+  source IDs (strings), customer/support texts, context excerpt, language and
+  date metadata, and whether the draft cited the example.
+- `decision`: final action (`auto_handle` or `escalate`), human-review flag,
+  and reasons. Use this rather than the initial Jev action for final routing.
+- `draft`: reply, kind, cited source IDs and Gemini's review flag/reason.
+- `error`: null or the failed stage and message. A handled provider failure
+  returns HTTP 200 with an escalation decision and any available partial
+  results; invalid requests return HTTP 422.
+
+The UI should wait for the single JSON response; this is not a streaming API.
+Conversation history is provided by the caller for each request (at most 50
+prior turns, 8,000 characters per message and 24,000 UTF-8 bytes in total).
+Local frontend origins on ports 5173 and 3000 are allowed; override the
+`CORS_ORIGINS` JSON array in the root .env if needed.
+
+Use one server worker to preserve shared rate limiting. Concurrent workflow
+requests are serialized. This is an unauthenticated local development API;
+do not expose it publicly: historical texts are only best-effort masked.
+No replies are sent, human tickets created, or new conversations persisted.
