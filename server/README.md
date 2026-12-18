@@ -146,7 +146,7 @@ thresholds calibrated on the 50-example held-out dataset. `auto_handle` means
 safe draft, clarification or general guidance only; it does not send a reply
 or perform an order/account action.
 
-Requests are sequential with a two-second minimum interval. API errors
+Requests are sequential with an eight-second minimum interval. HTTP 502, 503, 504 and 529 receive at most two retries with 15/30-second backoff (or a longer Retry-After up to 120 seconds). Persistent or other API errors
 (including rate limits), invalid responses and missing answers raise
 `JevAPIError` requiring human review, rather than permitting automation.
 Check the current organization limits at
@@ -186,15 +186,14 @@ data you are permitted to send to those providers. Historical source citations
 are validated against the retrieved documents; this does not establish that
 the draft is factually correct or that a 2017 example reflects current policy.
 
-Jev escalation cannot be overridden by Gemini. Gemini can recommend additional
+Jev escalation cannot be overridden by Gemini. Escalated requests use a restricted Gemini response schema (acknowledgement or clarification only), and retrieved historical excerpts remain available to the reviewer instead of being sent to Gemini. Gemini can recommend additional
 human review. Missing retrieval results or service failures also escalate.
 An escalated result may include a safe draft for human review. Neither route
 sends a message or actually creates a human support ticket. The graph has no
 persistent memory: pass prior conversation turns explicitly using the same
 context JSON format as retrieval.
 
-Gemini calls are sequential with a two-second minimum interval per client,
-and errors are not automatically retried. The 50 held-out evaluation examples
+Gemini calls are sequential with an eight-second minimum interval per client. Invalid structured drafts may be retried once; truncated drafts get a larger token budget on retry. HTTP errors and blocked generations are not retried. The 50 held-out evaluation examples
 have not been used for this integration.
 
 ## FastAPI
@@ -249,3 +248,54 @@ Use one server worker to preserve shared rate limiting. Concurrent workflow
 requests are serialized. This is an unauthenticated local development API;
 do not expose it publicly: historical texts are only best-effort masked.
 No replies are sent, human tickets created, or new conversations persisted.
+
+## Golden-set evaluation
+
+Export the reviewed Numbers sheet as `clean_data/evaluation_50.csv` (all 50
+`label_status` values must be `human_verified`). The held-out threads must
+remain outside the historical database.
+
+From `server/`, stop other live agent requests to share the provider quota:
+
+```sh
+uv run python -m scripts.evaluate --validate-only
+uv run python -m scripts.evaluate
+# Only after an interrupted run, using the same CSV and models:
+uv run python -m scripts.evaluate --resume
+```
+
+This uses the live Jev, Jina, PostgreSQL and Gemini workflow with the existing
+prior context, never the historical answer or expected labels. Each case runs
+sequentially with an eight-second pause (minimum seven seconds) and the existing client rate limits. Keep other requests using the same API keys stopped so the provider quota is not shared. A quick resume waits for the previous minute-long quota window to expire.
+Provider failures stop the evaluation rather than being counted as correct
+escalations. The checkpoint contains only labels, predictions, counts and IDs;
+the homepage receives aggregate metrics automatically. Scores are published
+only when all 50 runs succeed. Intent, urgency and action use exact label
+matches. Top-five availability is not retrieval relevance; draft quality
+and factual correctness still require human review.
+
+### Completed evaluation (50 reviewed cases, 18 December 2026)
+
+| Metric | Result |
+| --- | ---: |
+| Intent accuracy | 47/50 (94%) |
+| Urgency accuracy | 38/50 (76%) |
+| Jev routing accuracy | 45/50 (90%) |
+| Final routing accuracy | 45/50 (90%) |
+| Required escalations caught | 33/33 (100%) |
+| Escalation precision | 33/38 (86.84%) |
+| Escalation F1 | 92.96% |
+| Correct intent, urgency and final route together | 32/50 (64%) |
+| Top-five retrieval available | 50/50 |
+| Valid structured drafts | 50/50 |
+
+Five unnecessary escalations and zero missed escalations were observed.
+Urgency was the weakest classification dimension (12 errors). The run was
+resumed after provider failures and reliability fixes: cases 1–33 used the
+original generation schema; cases 34–50 used a restricted escalation schema.
+The models and reviewed labels were unchanged. These are descriptive results
+for this 50-case run, not a production accuracy guarantee or a fresh
+evaluation of a single frozen workflow version. Retrieval relevance and
+reply quality were not independently judged. The aggregate report is
+`client/src/data/evaluation-results.json`; the detailed local checkpoint is
+ignored by Git.

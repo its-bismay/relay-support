@@ -1,7 +1,7 @@
 """Offline graph routing and Gemini structured-output tests."""
 import json
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import httpx
 from langchain_core.documents import Document
@@ -104,7 +104,7 @@ class GeminiTests(unittest.TestCase):
             triage = triage.model_copy(update={"action": "escalate"})
         with httpx.Client(transport=httpx.MockTransport(
             lambda request: httpx.Response(status, json=body)
-        )) as client:
+        )) as client, patch("app.services.gemini.time.sleep"):
             generator.client = client
             return generator.generate("Question", [], triage, [Document(id="100", page_content="Example")])
 
@@ -128,9 +128,51 @@ class GeminiTests(unittest.TestCase):
         with self.assertRaises(GeminiAPIError):
             self.generate(self.response(), escalated=True)
 
+    def test_escalation_schema_disallows_guidance_and_excludes_historical_excerpts(self):
+        generator = object.__new__(GeminiGenerator)
+        generator.endpoint = "https://example.com/generate"
+        generator.last_request = None
+        requests = []
+
+        def respond(request):
+            requests.append(json.loads(request.content))
+            return httpx.Response(200, json=self.response(kind="acknowledgement", source_ids=[]))
+
+        triage = parse_response(safe_response()).model_copy(update={"action": "escalate"})
+        with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+            generator.client = client
+            result = generator.generate("Question", [], triage, [Document(id="100", page_content="Example")])
+        payload = requests[0]
+        self.assertEqual(result.kind, "acknowledgement")
+        self.assertEqual(payload["generationConfig"]["responseSchema"]["properties"]["kind"]["enum"],
+                         ["acknowledgement", "clarification"])
+        self.assertEqual(json.loads(payload["contents"][0]["parts"][0]["text"])["historical_examples"], [])
+        self.assertIn("already decided", payload["systemInstruction"]["parts"][0]["text"])
+        # Verify the shared schema was not mutated for later non-escalated calls.
+        self.assertEqual(self.generate(self.response()).kind, "general_guidance")
+
     def test_blocked_or_truncated_response_rejected(self):
-        with self.assertRaises(GeminiAPIError):
+        with self.assertRaisesRegex(GeminiAPIError, "output token limit.*retry"):
             self.generate({"candidates": [{"finishReason": "MAX_TOKENS"}]})
+
+    def test_truncated_response_retries_once_with_larger_budget(self):
+        generator = object.__new__(GeminiGenerator)
+        generator.endpoint = "https://example.com/generate"
+        generator.last_request = None
+        budgets = []
+
+        def respond(request):
+            budgets.append(json.loads(request.content)["generationConfig"]["maxOutputTokens"])
+            body = {"candidates": [{"finishReason": "MAX_TOKENS"}]} if len(budgets) == 1 else self.response()
+            return httpx.Response(200, json=body)
+
+        with httpx.Client(transport=httpx.MockTransport(respond)) as client, patch("app.services.gemini.time.sleep") as sleep:
+            generator.client = client
+            result = generator.generate("Question", [], parse_response(safe_response()),
+                                        [Document(id="100", page_content="Example")])
+        self.assertEqual(result.source_ids, ["100"])
+        self.assertEqual(budgets, [1024, 4096])
+        self.assertGreater(sleep.call_args.args[0], 7)
 
     def test_rate_limit_fails_closed(self):
         with self.assertRaisesRegex(GeminiAPIError, "429"):

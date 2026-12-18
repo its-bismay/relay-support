@@ -1,0 +1,145 @@
+{
+  "status": "complete",
+  "total": 50,
+  "completed": 50,
+  "metrics": {
+    "intent": 47,
+    "urgency": 38,
+    "jev_routing": 45,
+    "final_routing": 45
+  },
+  "escalation": {
+    "expected": 33,
+    "caught": 33
+  },
+  "top_five": 50,
+  "routing_confusion": {
+    "true_escalations": 33,
+    "missed_escalations": 0,
+    "unnecessary_escalations": 5,
+    "correct_guidance": 12
+  },
+  "intent_confusion": {
+    "account": {
+      "account": 1,
+      "delivery": 0,
+      "order": 0,
+      "other": 0,
+      "payment": 0,
+      "prime_digital": 0,
+      "product_issue": 0,
+      "refund_return": 0
+    },
+    "delivery": {
+      "account": 0,
+      "delivery": 23,
+      "order": 0,
+      "other": 0,
+      "payment": 0,
+      "prime_digital": 0,
+      "product_issue": 0,
+      "refund_return": 0
+    },
+    "order": {
+      "account": 0,
+      "delivery": 0,
+      "order": 2,
+      "other": 0,
+      "payment": 0,
+      "prime_digital": 0,
+      "product_issue": 1,
+      "refund_return": 0
+    },
+    "other": {
+      "account": 0,
+      "delivery": 0,
+      "order": 0,
+      "other": 9,
+      "payment": 0,
+      "prime_digital": 0,
+      "product_issue": 0,
+      "refund_return": 0
+    },
+    "payment": {
+      "account": 0,
+      "delivery": 0,
+      "order": 0,
+      "other": 0,
+      "payment": 6,
+      "prime_digital": 0,
+      "product_issue": 0,
+      "refund_return": 0
+    },
+    "prime_digital": {
+      "account": 0,
+      "delivery": 0,
+      "order": 0,
+      "other": 2,
+      "payment": 0,
+      "prime_digital": 2,
+      "product_issue": 0,
+      "refund_return": 0
+    },
+    "product_issue": {
+      "account": 0,
+      "delivery": 0,
+      "order": 0,
+      "other": 0,
+      "payment": 0,
+      "prime_digital": 0,
+      "product_issue": 3,
+      "refund_return": 0
+    },
+    "refund_return": {
+      "account": 0,
+      "delivery": 0,
+      "order": 0,
+      "other": 0,
+      "payment": 0,
+      "prime_digital": 0,
+      "product_issue": 0,
+      "refund_return": 1
+    }
+  },
+  "urgency_confusion": {
+    "high": {
+      "high": 11,
+      "low": 0,
+      "normal": 2
+    },
+    "low": {
+      "high": 0,
+      "low": 12,
+      "normal": 0
+    },
+    "normal": {
+      "high": 5,
+      "low": 5,
+      "normal": 15
+    }
+  },
+  "draft_kinds": {
+    "acknowledgement": 38,
+    "general_guidance": 8,
+    "clarification": 4
+  },
+  "languages": {
+    "de": 2,
+    "en": 36,
+    "es": 1,
+    "fr": 2,
+    "ja": 1,
+    "ms": 1,
+    "nl": 1,
+    "pt": 3,
+    "und": 3
+  },
+  "all_labels_correct": 32,
+  "models": {
+    "jev": "jev-1.16.0",
+    "jina": "jina-embeddings-v3",
+    "gemini": "gemini-3.5-flash-lite"
+  },
+  "evaluated_at": "2026-12-18T08:21:29.393885+00:00",
+  "methodology_note": "Resumed evaluation with reliability fixes during the run. Cases 1\u201333 used the original escalation-generation schema; cases 34\u201350 used the stricter schema. Models and human labels stayed unchanged."
+}

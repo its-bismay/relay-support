@@ -1,6 +1,8 @@
 """TypeSafe System One API client, using structured Choice/Score/Noul answers."""
+import logging
 import math
 import time
+from email.utils import parsedate_to_datetime
 
 import httpx
 
@@ -11,7 +13,11 @@ from app.services.triage_policy import (
 )
 
 ENDPOINT = "https://api.typesafe.ai/v1/systemone"
-MIN_DELAY = 2.0
+MIN_DELAY = 8.0
+RETRYABLE_STATUSES = {502, 503, 504, 529}
+BACKOFF_SECONDS = (15.0, 30.0)
+MAX_RETRY_WAIT = 120.0
+logger = logging.getLogger(__name__)
 
 
 class JevAPIError(RuntimeError):
@@ -110,21 +116,41 @@ class JevClient:
         self.client.close()
 
     def request(self, payload: dict) -> dict:
-        # One request for all judgments. No automatic retry: explicit failure
-        # avoids exceeding the test budget and never silently permits automation.
-        if self.last_request is not None:
-            time.sleep(max(0, self.delay - (time.monotonic() - self.last_request)))
-        self.last_request = time.monotonic()
-        try:
-            response = self.client.post(ENDPOINT, json=payload)
-        except httpx.TransportError as exc:
-            raise JevAPIError(f"TypeSafe connection failed ({type(exc).__name__}); human review is required.") from exc
-        if response.status_code != 200:
-            raise JevAPIError(f"TypeSafe returned HTTP {response.status_code}; human review is required.")
-        try:
-            return response.json()
-        except ValueError as exc:
-            raise JevAPIError("TypeSafe returned invalid JSON; human review is required.") from exc
+        # One request for all judgments. Retry only explicit transient upstream
+        # statuses; never treat an unsuccessful response as a triage decision.
+        for attempt in range(len(BACKOFF_SECONDS) + 1):
+            if self.last_request is not None:
+                time.sleep(max(0, self.delay - (time.monotonic() - self.last_request)))
+            self.last_request = time.monotonic()
+            try:
+                response = self.client.post(ENDPOINT, json=payload)
+            except httpx.TransportError as exc:
+                raise JevAPIError(f"TypeSafe connection failed ({type(exc).__name__}); human review is required.") from exc
+            status = response.status_code
+            if status == 200:
+                try:
+                    return response.json()
+                except ValueError as exc:
+                    raise JevAPIError("TypeSafe returned invalid JSON; human review is required.") from exc
+            if status not in RETRYABLE_STATUSES or attempt == len(BACKOFF_SECONDS):
+                raise JevAPIError(f"TypeSafe returned HTTP {status}; human review is required.")
+            wait = BACKOFF_SECONDS[attempt]
+            retry_after = response.headers.get("Retry-After")
+            if retry_after:
+                try:
+                    seconds = float(retry_after)
+                except ValueError:
+                    try:
+                        seconds = parsedate_to_datetime(retry_after).timestamp() - time.time()
+                    except (ValueError, TypeError, OverflowError):
+                        seconds = 0
+                if math.isfinite(seconds):
+                    wait = max(wait, seconds)
+            if wait > MAX_RETRY_WAIT:
+                raise JevAPIError(f"TypeSafe returned HTTP {status} and requested a long cooldown; human review is required.")
+            logger.warning("TypeSafe HTTP %s; retry %s/%s in %.0fs.", status, attempt + 1, len(BACKOFF_SECONDS), wait)
+            time.sleep(wait)
+        raise JevAPIError("TypeSafe retry limit exceeded; human review is required.")
 
     def classify(self, customer_text: str, prior_context: list[dict] | None = None) -> TriageResult:
         return parse_response(self.request(build_payload(customer_text, prior_context)))

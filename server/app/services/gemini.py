@@ -1,11 +1,12 @@
 """Generate a structured support draft from historical retrieval evidence."""
+from copy import deepcopy
 import json
 import time
 from typing import Literal
 
 import httpx
 from langchain_core.documents import Document
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from app.core.config import settings
 from app.services.triage_policy import TriageResult
@@ -27,6 +28,14 @@ least one supplied source ID; acknowledgements and clarifications must cite none
 Source IDs belong only in source_ids, never in the customer-facing reply.
 Set review_reason to an empty string unless human review is needed."""
 
+ESCALATION_INSTRUCTION = """
+The application has already decided this case requires human review.
+Only acknowledge the customer's concern or ask a safe clarifying question
+in their language. Do not give troubleshooting steps or general guidance.
+Do not imply a human has already been contacted. Output kind must be
+acknowledgement or clarification, and source_ids must be an empty array.
+"""
+
 RESPONSE_SCHEMA = {
     "type": "OBJECT",
     "properties": {
@@ -42,6 +51,14 @@ RESPONSE_SCHEMA = {
 
 class GeminiAPIError(RuntimeError):
     """A reliable draft could not be generated."""
+
+
+class InvalidDraftError(GeminiAPIError):
+    """A malformed or truncated output that can be retried once."""
+
+    def __init__(self, message: str, *, truncated: bool = False):
+        super().__init__(message)
+        self.truncated = truncated
 
 
 class SupportDraft(BaseModel):
@@ -84,7 +101,15 @@ class GeminiGenerator:
     ) -> SupportDraft:
         # Use request-local labels rather than historical database identifiers
         # in the remote prompt. Map valid citations back to the actual documents.
-        sources = {f"S{i}": doc for i, doc in enumerate(documents, 1)}
+        # Retrieval remains available to the human reviewer, but historical
+        # solutions cannot be used as instructions for an escalated response.
+        escalated = triage.action == "escalate"
+        sources = {} if escalated else {f"S{i}": doc for i, doc in enumerate(documents, 1)}
+        schema = deepcopy(RESPONSE_SCHEMA)
+        instruction = SYSTEM_INSTRUCTION
+        if escalated:
+            schema["properties"]["kind"]["enum"] = ["acknowledgement", "clarification"]
+            instruction += ESCALATION_INSTRUCTION
         prompt = {
             "customer_message": customer_text,
             "prior_context": [{"role": turn["role"], "text": turn["text"]} for turn in prior_context],
@@ -96,18 +121,30 @@ class GeminiGenerator:
             ],
         }
         payload = {
-            "systemInstruction": {"parts": [{"text": SYSTEM_INSTRUCTION}]},
+            "systemInstruction": {"parts": [{"text": instruction}]},
             "contents": [{"role": "user", "parts": [{"text": json.dumps(prompt, ensure_ascii=False)}]}],
             "generationConfig": {
                 "temperature": 0.2,
                 "maxOutputTokens": 1024,
                 "responseMimeType": "application/json",
-                "responseSchema": RESPONSE_SCHEMA,
+                "responseSchema": schema,
             },
         }
-        # Reuse the client across runs, space requests, and never retry implicitly.
+        # Retry only malformed/truncated generation, never HTTP errors or safety blocks.
+        # Each actual Gemini request is spaced independently of the evaluator's case delay.
+        for attempt in range(2):
+            response = self._request(payload)
+            try:
+                return self._parse_draft(response, sources, triage)
+            except InvalidDraftError as exc:
+                if attempt == 1:
+                    raise GeminiAPIError(f"{exc} One retry also failed.") from exc
+                if exc.truncated:
+                    payload["generationConfig"]["maxOutputTokens"] = 4096
+
+    def _request(self, payload: dict) -> httpx.Response:
         if self.last_request is not None:
-            time.sleep(max(0, 2.0 - (time.monotonic() - self.last_request)))
+            time.sleep(max(0, 8.0 - (time.monotonic() - self.last_request)))
         self.last_request = time.monotonic()
         try:
             response = self.client.post(self.endpoint, json=payload)
@@ -115,17 +152,42 @@ class GeminiGenerator:
             raise GeminiAPIError(f"Gemini connection failed ({type(exc).__name__}).") from exc
         if response.status_code != 200:
             raise GeminiAPIError(f"Gemini returned HTTP {response.status_code}.")
+        return response
+
+    @staticmethod
+    def _parse_draft(response: httpx.Response, sources: dict, triage: TriageResult) -> SupportDraft:
         try:
-            candidate = response.json()["candidates"][0]
-            if candidate["finishReason"] != "STOP":
-                raise ValueError("Incomplete or blocked generation")
+            body = response.json()
+            candidates = body.get("candidates", [])
+            if not candidates:
+                if body.get("promptFeedback", {}).get("blockReason"):
+                    raise GeminiAPIError("Gemini blocked the prompt.")
+                raise InvalidDraftError("Gemini returned no candidate.")
+            candidate = candidates[0]
+            reason = candidate.get("finishReason")
+            if reason == "MAX_TOKENS":
+                raise InvalidDraftError("Gemini reached its output token limit.", truncated=True)
+            if reason != "STOP":
+                raise GeminiAPIError("Gemini generation was blocked or did not finish normally.")
             raw = "".join(part.get("text", "") for part in candidate["content"]["parts"]
                           if not part.get("thought"))
             draft = SupportDraft.model_validate_json(raw)
-            if any(label not in sources or not sources[label].id for label in draft.source_ids):
-                raise ValueError("Unknown source ID")
-            if triage.action == "escalate" and draft.kind == "general_guidance":
-                raise ValueError("Escalation draft must be an acknowledgement or clarification")
-            return draft.model_copy(update={"source_ids": [sources[label].id for label in draft.source_ids]})
+        except ValidationError as exc:
+            # Avoid including response contents or arbitrary model-generated field names in errors.
+            safe_reasons = {
+                "Only general guidance requires source IDs",
+                "Duplicate source IDs",
+                "A review flag requires a reason",
+            }
+            for error in exc.errors(include_input=False, include_url=False):
+                reason = str(error.get("ctx", {}).get("error", ""))
+                if reason in safe_reasons:
+                    raise InvalidDraftError(f"Gemini draft validation failed: {reason}.") from exc
+            raise InvalidDraftError("Gemini draft does not match the required JSON schema.") from exc
         except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
-            raise GeminiAPIError("Gemini returned an invalid or incomplete draft.") from exc
+            raise InvalidDraftError("Gemini returned a malformed response envelope.") from exc
+        if triage.action == "escalate" and draft.kind == "general_guidance":
+            raise InvalidDraftError("Gemini returned general guidance despite required escalation.")
+        if any(label not in sources or not sources[label].id for label in draft.source_ids):
+            raise InvalidDraftError("Gemini draft cited an unknown retrieved source.")
+        return draft.model_copy(update={"source_ids": [sources[label].id for label in draft.source_ids]})

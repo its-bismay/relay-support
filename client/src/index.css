@@ -206,13 +206,32 @@ body { min-width: 320px; }
 .is-visible .verification-cell, .is-visible .trial-track .check-on { animation: cell-reveal .6s var(--item-delay) both; }
 @keyframes cell-reveal { from { opacity:.2; transform:scale(.85); } to { opacity:1; transform:scale(1); } }
 .verification-bottom { grid-column:1/-1; padding-top:18px; border-top:1px solid var(--border); font-size:12px; color:var(--muted-foreground); }
-.verification-secondary { display:grid; grid-template-columns:1.35fr 1fr; gap:14px; margin-top:14px; }
+.verification-secondary { display:grid; grid-template-columns:minmax(0,1.9fr) minmax(0,1fr); gap:14px; margin-top:14px; }
 .home-stat-panel { border:1px solid var(--border); border-radius:20px; box-shadow:none; padding:25px; }
 .trial-results { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
 .trial-track { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-top:10px; }
 .trial-track span { height:10px; border-radius:3px; background:var(--muted); }
 .trial-track .check-on { background:var(--chart-3); }
 .holdout-panel { background:var(--background); }
+.golden-panel { gap:24px; }
+.golden-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; }
+.golden-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:32px; }
+.golden-results { display:grid; gap:16px; align-content:start; }
+.golden-routing { display:flex; flex-direction:column; gap:12px; padding-left:28px; border-left:1px solid var(--border); }
+.golden-recall { display:flex; justify-content:space-between; align-items:center; line-height:1.3; color:var(--chart-5); }
+.golden-confusion { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr); gap:6px; align-items:center; font-size:12px; color:var(--muted-foreground); }
+.golden-confusion > span { text-align:center; }.golden-confusion > span:nth-child(4),.golden-confusion > span:nth-child(7) { text-align:left; }
+.golden-cell { text-align:center; border:1px solid var(--border); border-radius:8px; padding:12px 6px; color:var(--foreground); font-family:var(--font-heading); font-size:20px; background:var(--muted); }
+.golden-cell.correct { background:color-mix(in srgb,var(--primary) 18%,var(--background)); color:var(--chart-5); }
+.golden-footer { display:flex; flex-wrap:wrap; gap:14px 28px; border-top:1px solid var(--border); padding-top:18px; align-items:center; }
+.golden-footer > div { display:flex; flex-direction:column; gap:2px; }.golden-footer strong { font-family:var(--font-heading); font-size:20px; }.golden-footer span { font-size:12px; color:var(--muted-foreground); }
+.golden-footer .golden-drafts { margin-left:auto; flex-direction:row; flex-wrap:wrap; gap:8px 16px; }
+.verification-secondary .verification-panel { grid-template-columns:1fr; gap:18px; }.verification-secondary .verification-headline { flex-direction:row; justify-content:space-between; align-items:end; }.verification-secondary .verification-number { font-size:clamp(3.1rem,5.5vw,5rem); }
+.verification-secondary .trial-results { grid-template-columns:1fr; gap:16px; }
+.golden-track { height:7px; background:var(--muted); border-radius:5px; overflow:hidden; margin-top:7px; }
+.golden-track span { display:block; height:100%; background:var(--chart-3); border-radius:5px; transform-origin:left; }
+.is-visible .golden-track span { animation:golden-fill .75s cubic-bezier(.22,1,.36,1) both; }
+@keyframes golden-fill { from { transform:scaleX(0); } to { transform:scaleX(1); } }
 
 /* Scroll-driven steps share one pinned surface. A spacer supplies the scroll
    distance without changing the diagram or layout height between steps. */
@@ -301,6 +320,9 @@ body { min-width: 320px; }
   .verification-panel { grid-template-columns:1fr; }
   .verification-headline { flex-direction:row; align-items:end; justify-content:space-between; }
   .verification-secondary { grid-template-columns:1fr; }
+  .golden-columns { grid-template-columns:1fr; gap:20px; }
+  .golden-routing { padding:20px 0 0; border-left:0; border-top:1px solid var(--border); }
+  .golden-footer .golden-drafts { margin-left:0; }
   .stack-sequential-card { grid-template-columns:1fr; }
   .stack-panel { border-left:0; border-top:1px solid var(--border); }
   .dataset-layout { grid-template-columns:1fr; }

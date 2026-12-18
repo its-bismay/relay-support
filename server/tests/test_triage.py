@@ -1,6 +1,7 @@
 """Offline unit tests for Jev response validation and deterministic routing."""
 
 import unittest
+from unittest.mock import patch
 
 import httpx
 
@@ -97,6 +98,40 @@ class TriageTests(unittest.TestCase):
             build_payload("   ")
         with self.assertRaises(ValueError):
             build_payload("Hi", [{"role": "system", "text": "bad"}])
+
+    def test_transient_529_recovers_after_backoff(self):
+        client = object.__new__(JevClient)
+        client.delay = 8
+        client.last_request = None
+        statuses = iter([529, 503, 200])
+
+        def respond(request):
+            status = next(statuses)
+            return httpx.Response(status, json=safe_response(), headers={"Retry-After": "20"})
+
+        with httpx.Client(transport=httpx.MockTransport(respond)) as http, patch("app.services.jev.time.sleep") as sleep:
+            client.client = http
+            result = client.classify("General support question")
+        self.assertEqual(result.intent, "refund_return")
+        waits = [call.args[0] for call in sleep.call_args_list]
+        self.assertIn(20, waits)
+        self.assertIn(30, waits)
+
+    def test_persistent_529_stops_after_two_retries(self):
+        client = object.__new__(JevClient)
+        client.delay = 8
+        client.last_request = None
+        attempts = []
+
+        def respond(request):
+            attempts.append(request)
+            return httpx.Response(529)
+
+        with httpx.Client(transport=httpx.MockTransport(respond)) as http, patch("app.services.jev.time.sleep"):
+            client.client = http
+            with self.assertRaisesRegex(JevAPIError, "HTTP 529"):
+                client.classify("General support question")
+        self.assertEqual(len(attempts), 3)
 
     def test_rate_limit_is_not_a_decision(self):
         client = object.__new__(JevClient)

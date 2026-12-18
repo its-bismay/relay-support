@@ -6,12 +6,14 @@ import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import PipelineGraph from "@/components/PipelineGraph"
 import { Reveal } from "@/components/Reveal"
+import evaluation from "@/data/evaluation-results.json"
 
 const checks = [
-  { name: "Agent & Gemini", count: 13 },
+  { name: "Agent & Gemini", count: 15 },
   { name: "FastAPI", count: 10 },
-  { name: "Jev policy", count: 8 },
+  { name: "Jev policy", count: 10 },
   { name: "Retrieval", count: 3 },
+  { name: "Evaluation", count: 5 },
 ]
 const services = [
   { name: "Jev", title: "Understand the request", description: "Identify intent, urgency and risk. Structured probabilities make the classification and escalation policy inspectable.", icon: Brain },
@@ -142,17 +144,54 @@ function StackShowcase() {
   </section>
 }
 
+function GoldenEvaluation() {
+  const complete = evaluation.status === "complete"
+  const routing = evaluation.routing_confusion
+  const percentage = (count, total = evaluation.total) => total ? Math.round(count / total * 100) : 0
+  return <Reveal><Card className="home-stat-panel holdout-panel golden-panel">
+    <div className="golden-heading">
+      <div><h3 className="font-heading text-2xl font-semibold">Human-verified golden set</h3><p className="mt-2 text-sm text-muted-foreground">Held out from the retrieval database · Live agent runs</p></div>
+      <div className="flex items-center gap-3"><span className="font-heading text-3xl font-medium tabular-nums">{evaluation.completed}/{evaluation.total}</span><Badge variant="outline">{complete ? "Complete" : "In progress"}</Badge></div>
+    </div>
+    {complete ? <>
+      <div className="golden-columns">
+        <div className="golden-results">
+          {[["Intent accuracy", evaluation.metrics.intent], ["Urgency accuracy", evaluation.metrics.urgency], ["Jev routing", evaluation.metrics.jev_routing], ["Final routing", evaluation.metrics.final_routing], ...(evaluation.all_labels_correct == null ? [] : [["All three labels correct", evaluation.all_labels_correct]])].map(([label, count]) => <div key={label}>
+            <div className="flex justify-between gap-3 text-sm"><span className="font-semibold">{label}</span><span className="font-heading tabular-nums">{count}/{evaluation.total} · {percentage(count)}%</span></div>
+            <div className="golden-track"><span style={{ width: `${percentage(count)}%` }} /></div>
+          </div>)}
+        </div>
+        <div className="golden-routing">
+          <div className="golden-recall"><div><p className="text-sm font-semibold">Required escalations caught</p><strong className="font-heading text-4xl tabular-nums">{percentage(evaluation.escalation.caught, evaluation.escalation.expected)}%</strong></div><span className="font-heading text-lg">{evaluation.escalation.caught}/{evaluation.escalation.expected}</span></div>
+          {routing && <div className="golden-confusion" aria-label="Final routing confusion matrix">
+            <span /><span>Human review</span><span>Guidance</span>
+            <span>Review required</span><strong className="golden-cell correct">{routing.true_escalations}</strong><strong className="golden-cell">{routing.missed_escalations}</strong>
+            <span>Guidance sufficient</span><strong className="golden-cell">{routing.unnecessary_escalations}</strong><strong className="golden-cell correct">{routing.correct_guidance}</strong>
+          </div>}
+          {routing && <p className="text-xs leading-relaxed text-muted-foreground">{routing.missed_escalations} missed escalations · {routing.unnecessary_escalations} unnecessary escalations</p>}
+        </div>
+      </div>
+      <div className="golden-footer">
+        <div><strong>{evaluation.top_five}/{evaluation.total}</strong><span>Top-five retrieval available</span></div>
+        {evaluation.draft_kinds && <div><strong>{Object.values(evaluation.draft_kinds).reduce((sum, count) => sum + count, 0)}/{evaluation.total}</strong><span>Structured drafts generated</span></div>}
+        {evaluation.draft_kinds && <div className="golden-drafts">{Object.entries(evaluation.draft_kinds).map(([kind, count]) => <span key={kind}>{count} {kind.replaceAll("_", " ")}</span>)}</div>}
+      </div>
+      <p className="text-xs leading-relaxed text-muted-foreground">Retrieval availability is not relevance. Draft quality has not been human-scored. {evaluation.methodology_note}</p>
+    </> : <p className="text-sm text-muted-foreground">Accuracy figures appear when all live cases complete.</p>}
+  </Card></Reveal>
+}
+
 function Verification() {
   return <section className="home-verification" id="verification"><div className="site-width home-section">
-    <Reveal className="editorial-heading"><h2>Tested at every layer.</h2><p>Actual backend checks and synthetic triage trials — independent of the held-out evaluation.</p></Reveal>
-    <Reveal className="verification-panel">
-      <div className="verification-headline"><div><p className="font-heading text-xs font-semibold tracking-widest uppercase">Automated backend tests</p><p className="verification-number">34<span>/34</span></p></div><div className="verification-status"><CheckCircle size={24} weight="fill" /><span>All checks passed</span></div></div>
-      <div className="verification-matrix">{checks.map((group, index) => <div className="verification-row" key={group.name}><span className="font-semibold">{group.name}</span><div className="verification-cells">{Array.from({ length: group.count }, (_, i) => <span className="verification-cell" style={{ "--item-delay": `${index*85+i*22}ms` }} key={i}><CheckCircle weight="fill" size={15} /></span>)}</div><span className="font-heading tabular-nums">{group.count}/{group.count}</span></div>)}</div>
-      <div className="verification-bottom">Includes real PostgreSQL retrieval and API contract tests with simulated AI provider responses.</div>
-    </Reveal>
+    <Reveal className="editorial-heading"><h2>Tested at every layer.</h2><p>Backend checks, synthetic triage trials and a separate human-reviewed golden set.</p></Reveal>
+    <GoldenEvaluation />
     <div className="verification-secondary">
-      <Reveal><Card className="home-stat-panel h-full gap-6"><div><h3 className="font-heading text-xl font-semibold">Jev synthetic follow-up trial</h3><p className="mt-2 text-sm text-muted-foreground">Seven cases · not a production accuracy estimate</p></div><div className="trial-results">{[["Intent",7],["Urgency",6],["Routing",6]].map(([label, count]) => <div key={label}><div className="flex justify-between gap-3 text-sm"><span className="font-semibold">{label}</span><span className="font-heading">{count}/7</span></div><div className="trial-track">{Array.from({length:7},(_,i)=><span key={i} className={i<count?"check-on":""} style={{"--item-delay":`${i*55}ms`}} />)}</div></div>)}</div></Card></Reveal>
-      <Reveal delay={90}><Card className="home-stat-panel holdout-panel h-full"><div className="flex items-start justify-between gap-3"><span className="font-heading text-5xl font-medium">50</span><Badge variant="outline">Pending review</Badge></div><div><h3 className="font-heading text-xl font-semibold">Held-out evaluation examples</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">The golden set is separate from the retrieval database. Human verification is in progress; no accuracy result is reported yet.</p></div></Card></Reveal>
+      <Reveal className="verification-panel">
+        <div className="verification-headline"><div><p className="font-heading text-xs font-semibold tracking-widest uppercase">Automated backend tests</p><p className="verification-number">43<span>/43</span></p></div><div className="verification-status"><CheckCircle size={24} weight="fill" /><span>All checks passed</span></div></div>
+        <div className="verification-matrix">{checks.map((group, index) => <div className="verification-row" key={group.name}><span className="font-semibold">{group.name}</span><div className="verification-cells">{Array.from({ length: group.count }, (_, i) => <span className="verification-cell" style={{ "--item-delay": `${index*85+i*22}ms` }} key={i}><CheckCircle weight="fill" size={15} /></span>)}</div><span className="font-heading tabular-nums">{group.count}/{group.count}</span></div>)}</div>
+        <div className="verification-bottom">Includes real PostgreSQL retrieval and API contract tests with simulated AI provider responses.</div>
+      </Reveal>
+      <Reveal delay={90}><Card className="home-stat-panel h-full justify-center gap-6"><div><h3 className="font-heading text-xl font-semibold">Jev synthetic follow-up trial</h3><p className="mt-2 text-sm text-muted-foreground">Seven cases · separate from golden set</p></div><div className="trial-results">{[["Intent",7],["Urgency",6],["Routing",6]].map(([label, count]) => <div key={label}><div className="flex justify-between gap-3 text-sm"><span className="font-semibold">{label}</span><span className="font-heading">{count}/7</span></div><div className="trial-track">{Array.from({length:7},(_,i)=><span key={i} className={i<count?"check-on":""} style={{"--item-delay":`${i*55}ms`}} />)}</div></div>)}</div></Card></Reveal>
     </div>
   </div></section>
 }

@@ -7,3 +7,5 @@ __pycache__/
 *.sqlite*
 *.db
 Hiver Assignment.pdf
+
+server/evaluation_results.json
