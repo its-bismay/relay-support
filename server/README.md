@@ -23,7 +23,7 @@ The local database defaults match `../.env.example`. Copy that file to
 | support_examples | 1,753 historical customer/reply pairs referencing messages |
 
 Each pair has its prior conversation context and a nullable `vector(1024)` column,
-ready for the planned Jina embeddings v3. No embeddings are generated here.
+used by Jina embeddings v3. The ingestion step does not generate embeddings.
 
 The importer reads only `historical_threads.csv` and `historical_conversations.csv`.
 Evaluation CSVs remain outside the database. Importing is transactional and
@@ -162,9 +162,7 @@ intents, six urgency labels and six routing labels. Four of those cases were
 new. A product compatibility question was conservatively escalated and a
 seller verification request was classified as normal rather than low urgency.
 
-These are smoke checks, not a production accuracy estimate. The 50 held-out
-evaluation records were not sent to TypeSafe. All eight policy/response unit
-tests and three existing retrieval tests pass.
+These are smoke checks, not a production accuracy estimate. These synthetic smoke checks did not use the 50 held-out evaluation records. The separate completed golden-set run is reported below.
 
 ## Support agent workflow
 
@@ -193,8 +191,7 @@ sends a message or actually creates a human support ticket. The graph has no
 persistent memory: pass prior conversation turns explicitly using the same
 context JSON format as retrieval.
 
-Gemini calls are sequential with an eight-second minimum interval per client. Invalid structured drafts may be retried once; truncated drafts get a larger token budget on retry. HTTP errors and blocked generations are not retried. The 50 held-out evaluation examples
-have not been used for this integration.
+Gemini calls are sequential with an eight-second minimum interval per client. Invalid structured drafts may be retried once; truncated drafts get a larger token budget on retry. HTTP errors and blocked generations are not retried. The held-out evaluation is reported separately below.
 
 ## FastAPI
 
@@ -251,7 +248,7 @@ No replies are sent, human tickets created, or new conversations persisted.
 
 ## Golden-set evaluation
 
-Export the reviewed Numbers sheet as `clean_data/evaluation_50.csv` (all 50
+Use the included `clean_data/evaluation_50.csv` (all 50
 `label_status` values must be `human_verified`). The held-out threads must
 remain outside the historical database.
 

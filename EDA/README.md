@@ -58,9 +58,9 @@ Eight proposed intents: `delivery`, `order`, `prime_digital`, `refund_return`, `
 | `../clean_data/historical_threads.csv` | 4,281 messages in 1,000 historical threads, including tweet and parent IDs, role, timestamp, text and language metadata |
 | `../clean_data/historical_conversations.csv` | 1,753 customer-response pairs for retrieval; complete prior ancestor context and customer/reply language metadata |
 | `../clean_data/evaluation_threads.csv` | 203 messages in the 50 held-out threads; reference only |
-| `../clean_data/evaluation_50.csv` | 50 selected evaluation examples with preserved provisional intent, urgency and expected action labels |
+| `../clean_data/evaluation_50.csv` | 50 selected evaluation examples with human-verified intent, urgency and expected action labels |
 
-The evaluation labels remain AI-assisted drafts requiring human review. Seventeen are provisionally auto-handle, and 33 escalate. The sample is delivery-heavy and insufficient for reliable metrics on rare intents. Do not index either evaluation file or expose historical replies, labels or future messages to the evaluated agent. Its inference inputs are only the selected customer text and prior context.
+The initial AI-assisted labels were reviewed by a human; all 50 cases are marked `human_verified`. Seventeen are labeled auto-handle, and 33 escalate. The sample is delivery-heavy and insufficient for reliable metrics on rare intents. Do not index either evaluation file or expose historical replies, labels or future messages to the evaluated agent. Its inference inputs are only the selected customer text and prior context.
 
 Escalate account/order-specific actions, monetary disputes, unavailable essential evidence, repeated failures or unverified current information. Auto-handle safe acknowledgments, clarification and generic guidance without claiming account access or completed actions.
 
