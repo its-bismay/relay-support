@@ -1,6 +1,6 @@
 # Support Agent
 
-<video src="./static/demo_local.webm" controls preload="metadata" width="100%"></video>
+https://github.com/user-attachments/assets/f497267b-7ae8-48ff-9fc6-99b96f0ad096
 
 [Watch the local demo (WebM)](static/demo_local.webm)
 
